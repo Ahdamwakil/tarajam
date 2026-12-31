@@ -7,6 +7,8 @@ function readCompact() {
 
 export default function App() {
   const pageRef = useRef<HTMLDivElement>(null)
+  const revealMaskRef = useRef<SVGMaskElement>(null)
+  const revealBlobsRef = useRef<SVGGElement>(null)
   const videoArmed = useRef(false)
   const raysLiveRef = useRef(true)
   const [compact, setCompact] = useState(readCompact)
@@ -30,6 +32,11 @@ export default function App() {
     const syncViewport = () => {
       const height = window.visualViewport?.height ?? window.innerHeight
       document.documentElement.style.setProperty('--app-height', `${Math.round(height)}px`)
+      const mask = revealMaskRef.current
+      if (mask) {
+        mask.setAttribute('width', String(window.innerWidth))
+        mask.setAttribute('height', String(Math.round(height)))
+      }
     }
 
     const update = () => {
@@ -39,7 +46,6 @@ export default function App() {
       page.style.setProperty('--progress', progress.toFixed(4))
       const settled = progress >= 0.92
       page.classList.toggle('is-settled', settled)
-      document.body.classList.toggle('is-intro', progress < 0.98)
       const footer = page.querySelector('.footer')
       if (footer instanceof HTMLElement) footer.inert = !settled
 
@@ -59,6 +65,30 @@ export default function App() {
       frame = requestAnimationFrame(update)
     }
 
+    let pointerFrame = 0
+    let pointerX = 0
+    let pointerY = 0
+
+    const paintPointer = () => {
+      pointerFrame = 0
+      revealBlobsRef.current?.setAttribute(
+        'transform',
+        `translate(${pointerX} ${pointerY})`,
+      )
+      page.classList.add('has-pointer')
+    }
+
+    const onPointerMove = (event: PointerEvent) => {
+      pointerX = event.clientX
+      pointerY = event.clientY
+      if (pointerFrame) return
+      pointerFrame = requestAnimationFrame(paintPointer)
+    }
+
+    const onPointerLeave = () => {
+      page.classList.remove('has-pointer')
+    }
+
     syncViewport()
     update()
     window.addEventListener('scroll', onScroll, { passive: true })
@@ -66,6 +96,8 @@ export default function App() {
     window.addEventListener('resize', syncViewport)
     window.visualViewport?.addEventListener('resize', syncViewport)
     window.visualViewport?.addEventListener('scroll', syncViewport)
+    window.addEventListener('pointermove', onPointerMove, { passive: true })
+    document.documentElement.addEventListener('pointerleave', onPointerLeave)
 
     return () => {
       window.removeEventListener('scroll', onScroll)
@@ -73,14 +105,56 @@ export default function App() {
       window.removeEventListener('resize', syncViewport)
       window.visualViewport?.removeEventListener('resize', syncViewport)
       window.visualViewport?.removeEventListener('scroll', syncViewport)
-      document.body.classList.remove('is-intro')
+      window.removeEventListener('pointermove', onPointerMove)
+      document.documentElement.removeEventListener('pointerleave', onPointerLeave)
       if (frame) cancelAnimationFrame(frame)
+      if (pointerFrame) cancelAnimationFrame(pointerFrame)
     }
   }, [])
 
   return (
     <div className="page" ref={pageRef}>
       <div className="god-rays-wrap">
+        <svg className="reveal-mask" aria-hidden="true">
+          <defs>
+            <filter id="reveal-edge-blur" x="-80%" y="-80%" width="260%" height="260%">
+              <feGaussianBlur stdDeviation="26" />
+            </filter>
+            <radialGradient id="reveal-falloff" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#fff" stopOpacity="1" />
+              <stop offset="38%" stopColor="#fff" stopOpacity="0.96" />
+              <stop offset="62%" stopColor="#fff" stopOpacity="0.42" />
+              <stop offset="82%" stopColor="#fff" stopOpacity="0.1" />
+              <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+            </radialGradient>
+            <mask
+              id="video-reveal"
+              ref={revealMaskRef}
+              maskUnits="userSpaceOnUse"
+              x="0"
+              y="0"
+              width="1280"
+              height="800"
+            >
+              <rect width="100%" height="100%" fill="#000" />
+              <g ref={revealBlobsRef} filter="url(#reveal-edge-blur)">
+                <ellipse cx="0" cy="0" rx="172" ry="150" fill="url(#reveal-falloff)" />
+                <ellipse cx="52" cy="-30" rx="108" ry="92" fill="#fff" fillOpacity="0.38" />
+                <ellipse cx="-44" cy="36" rx="96" ry="114" fill="#fff" fillOpacity="0.28" />
+              </g>
+            </mask>
+          </defs>
+        </svg>
+        <video
+          className="god-rays-video"
+          src="/second-page.mp4"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+        />
         <GodRays
           className="god-rays"
           fit="cover"

@@ -28,14 +28,16 @@ body,
   background: #fff;
 }
 
-body.is-intro,
-body.is-intro #root {
-  background: #1c1624;
-}
-
 .page {
   --progress: 0;
+  --mx: 50%;
+  --my: 50%;
+  --reveal: 0;
   min-height: 100%;
+}
+
+.page.has-pointer {
+  --reveal: 1;
 }
 
 .scroll-track {
@@ -46,6 +48,7 @@ body.is-intro #root {
   position: fixed;
   top: 0;
   left: 0;
+  z-index: 1;
   width: 100%;
   height: var(--app-height, 100dvh);
   min-height: 100svh;
@@ -55,9 +58,35 @@ body.is-intro #root {
   pointer-events: none;
 }
 
+.reveal-mask {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.god-rays-video {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: calc(0.96 * var(--reveal));
+  mix-blend-mode: normal;
+  filter: grayscale(0.08) saturate(0.86) contrast(1.04) brightness(1.02);
+  -webkit-mask-image: url(#video-reveal);
+  mask-image: url(#video-reveal);
+  -webkit-mask-mode: alpha;
+  mask-mode: alpha;
+  transition: opacity 180ms ease;
+}
+
 .god-rays {
   position: absolute;
   inset: -56px;
+  z-index: 1;
 }
 
 .god-rays[data-paper-shader] {
@@ -70,7 +99,7 @@ body.is-intro #root {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 3;
   pointer-events: none;
   background: radial-gradient(
     ellipse 86% 80% at 48% 46%,
@@ -83,7 +112,7 @@ body.is-intro #root {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 4;
   pointer-events: none;
   box-shadow: inset 0 0 110px 38px rgba(255, 242, 255, 0.92);
 }
@@ -204,6 +233,10 @@ body.is-intro #root {
 
   .god-rays[data-paper-shader] {
     filter: blur(16px) contrast(1.45) saturate(0.38);
+  }
+
+  .god-rays-video {
+    filter: grayscale(0.1) saturate(0.8) contrast(1.04) brightness(1);
   }
 
   .god-rays-wrap::after {
