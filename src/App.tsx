@@ -1,83 +1,107 @@
-import { useEffect, useState } from 'react'
-import { DrawingCanvas } from './DrawingCanvas'
-
-const EMAIL = 'akira@akma.productions'
-
-function formatNyDate(now: Date) {
-  return new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/New_York',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  }).format(now)
-}
-
-function formatNyTime(now: Date) {
-  return new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/New_York',
-    hour: 'numeric',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: true,
-  }).format(now)
-}
+import { useEffect, useRef } from 'react'
+import { GodRays, HalftoneDots } from '@paper-design/shaders-react'
 
 export default function App() {
-  const [bioOpen, setBioOpen] = useState(false)
-  const [showEmail, setShowEmail] = useState(false)
-  const [now, setNow] = useState(() => new Date())
+  const pageRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000)
-    return () => window.clearInterval(id)
+    const page = pageRef.current
+    if (!page) return
+
+    let frame = 0
+
+    const update = () => {
+      frame = 0
+      const distance = Math.max(window.innerHeight * 1.35, 1)
+      const progress = Math.min(1, Math.max(0, window.scrollY / distance))
+      page.style.setProperty('--progress', progress.toFixed(4))
+      const settled = progress >= 0.92
+      page.classList.toggle('is-settled', settled)
+      const footer = page.querySelector('.footer')
+      if (footer instanceof HTMLElement) footer.inert = !settled
+    }
+
+    const onScroll = () => {
+      if (frame) return
+      frame = requestAnimationFrame(update)
+    }
+
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (frame) cancelAnimationFrame(frame)
+    }
   }, [])
 
   return (
-    <>
-      <main className="page">
-        <div className={bioOpen ? 'intro is-open' : 'intro'}>
-          <button
-            className="name"
-            type="button"
-            aria-expanded={bioOpen}
-            onClick={() => setBioOpen((open) => !open)}
-          >
-            Akira Ishikura
-          </button>
-          <span className="bio">
-            {' '}
-            is a designer working in architecture and images. He is a founding
-            partner of{' '}
-            <a
-              href="https://akma.productions"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              AKMA
-            </a>
-            .
-          </span>
-        </div>
-
-        <div className="footer">
-          <div>Currently in: New York, NY</div>
-          <div>{formatNyDate(now)}</div>
-          <div className="clock">{formatNyTime(now)}</div>
-          <a
-            className={showEmail ? 'contact email' : 'contact'}
-            href={`mailto:${EMAIL}`}
-            draggable={false}
-            onClick={(event) => {
-              if (showEmail) return
-              setShowEmail(true)
-              if (!/iPhone/i.test(navigator.userAgent)) event.preventDefault()
-            }}
-          >
-            {showEmail ? EMAIL : 'Contact'}
-          </a>
-        </div>
-      </main>
-      <DrawingCanvas />
-    </>
+    <div className="page" ref={pageRef}>
+      <div className="god-rays-wrap">
+        <GodRays
+          className="god-rays"
+          fit="cover"
+          maxPixelCount={220_000}
+          colors={['#6e548c', '#2a7f70', '#8f7aa3', '#2c384c', '#d8cce0']}
+          colorBack="#070b12"
+          colorBloom="#efe4f2"
+          intensity={0.7}
+          density={0.2}
+          spotty={0.62}
+          midSize={0.22}
+          midIntensity={0.58}
+          bloom={0.2}
+          speed={0.62}
+          scale={1.18}
+          offsetX={-0.06}
+          offsetY={0.04}
+        />
+      </div>
+      <div className="logo" role="img" aria-label="Tara Jam">
+        <HalftoneDots
+          className="logo-halftone"
+          contrast={0.4}
+          originalColors={false}
+          inverted={false}
+          grid="hex"
+          radius={1.25}
+          size={0.5}
+          scale={1}
+          image="/tara-jam-logo-source.png"
+          grainMixer={0.2}
+          grainOverlay={0}
+          grainSize={0.5}
+          type="holes"
+          fit="contain"
+          colorFront="#FFFFFF"
+          colorBack="#00000000"
+        />
+        <img className="logo-blue" src="/tara-jam-logo-blue.png" alt="" />
+      </div>
+      <div className="video-stripe">
+        <video
+          src="/second-page.mp4"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-label="Tara Jam video"
+        />
+      </div>
+      <footer className="footer">
+        <nav className="footer-group" aria-label="Tour and merch">
+          <a href="#tour">tour</a>
+          <a href="#merch">merch</a>
+        </nav>
+        <nav className="footer-group" aria-label="EPK and contact">
+          <a href="#epk">epk</a>
+          <a href="#contact">contact</a>
+        </nav>
+      </footer>
+      <div className="scroll-track" aria-hidden="true" />
+    </div>
   )
 }
