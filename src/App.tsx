@@ -1,54 +1,83 @@
-/** @paper-design/shaders-react@0.0.76 */
-import { NeuroNoise } from '@paper-design/shaders-react'
+import { useEffect, useState } from 'react'
+import { DrawingCanvas } from './DrawingCanvas'
 
-/**
- * from Paper
- * https://app.paper.design/file/01KK2AJ7VA6K5ZVR669N22WBCR/01KK2AJ7VAF3Y69AJNA7DCTKYP/2Y-0
- * on Jul 23, 2026
- */
+const EMAIL = 'akira@akma.productions'
+
+function formatNyDate(now: Date) {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(now)
+}
+
+function formatNyTime(now: Date) {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  }).format(now)
+}
+
 export default function App() {
+  const [bioOpen, setBioOpen] = useState(false)
+  const [showEmail, setShowEmail] = useState(false)
+  const [now, setNow] = useState(() => new Date())
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+
   return (
-    <div
-      style={{
-        boxSizing: 'border-box',
-        position: 'relative',
-        width: '100vw',
-        height: '100vh',
-        overflow: 'hidden',
-      }}
-    >
-      <NeuroNoise
-        scale={0.55}
-        speed={1}
-        contrast={0}
-        brightness={0.21}
-        frame={980726.4869999947}
-        colorBack="#00000000"
-        colorMid="#FBF2FF"
-        colorFront="#D7B0D0"
-        style={{
-          backgroundColor: '#FFFFFF',
-          height: '100%',
-          left: 0,
-          position: 'absolute',
-          top: 0,
-          width: '100%',
-        }}
-      />
-      <div
-        style={{
-          backgroundImage: 'url(/hero.png)',
-          backgroundPosition: '50%',
-          backgroundSize: 'contain',
-          backgroundRepeat: 'no-repeat',
-          boxSizing: 'border-box',
-          height: '50.25%',
-          left: '11.625%',
-          position: 'absolute',
-          top: '24.833%',
-          width: '76.625%',
-        }}
-      />
-    </div>
+    <>
+      <main className="page">
+        <div className={bioOpen ? 'intro is-open' : 'intro'}>
+          <button
+            className="name"
+            type="button"
+            aria-expanded={bioOpen}
+            onClick={() => setBioOpen((open) => !open)}
+          >
+            Akira Ishikura
+          </button>
+          <span className="bio">
+            {' '}
+            is a designer working in architecture and images. He is a founding
+            partner of{' '}
+            <a
+              href="https://akma.productions"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              AKMA
+            </a>
+            .
+          </span>
+        </div>
+
+        <div className="footer">
+          <div>Currently in: New York, NY</div>
+          <div>{formatNyDate(now)}</div>
+          <div className="clock">{formatNyTime(now)}</div>
+          <a
+            className={showEmail ? 'contact email' : 'contact'}
+            href={`mailto:${EMAIL}`}
+            draggable={false}
+            onClick={(event) => {
+              if (showEmail) return
+              setShowEmail(true)
+              if (!/iPhone/i.test(navigator.userAgent)) event.preventDefault()
+            }}
+          >
+            {showEmail ? EMAIL : 'Contact'}
+          </a>
+        </div>
+      </main>
+      <DrawingCanvas />
+    </>
   )
 }
