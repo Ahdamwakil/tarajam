@@ -65,6 +65,13 @@ body,
   overflow: hidden;
 }
 
+@media (hover: none), (pointer: coarse) {
+  .reveal-mask,
+  .god-rays-video {
+    display: none;
+  }
+}
+
 .god-rays-video {
   position: absolute;
   inset: 0;
@@ -233,10 +240,6 @@ body,
 
   .god-rays[data-paper-shader] {
     filter: blur(16px) contrast(1.45) saturate(0.38);
-  }
-
-  .god-rays-video {
-    filter: grayscale(0.1) saturate(0.8) contrast(1.04) brightness(1);
   }
 
   .god-rays-wrap::after {

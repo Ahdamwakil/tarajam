@@ -5,6 +5,10 @@ function readCompact() {
   return window.matchMedia('(max-width: 720px), (pointer: coarse)').matches
 }
 
+function readPointerReveal() {
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches
+}
+
 export default function App() {
   const pageRef = useRef<HTMLDivElement>(null)
   const revealMaskRef = useRef<SVGMaskElement>(null)
@@ -12,15 +16,23 @@ export default function App() {
   const videoArmed = useRef(false)
   const raysLiveRef = useRef(true)
   const [compact, setCompact] = useState(readCompact)
+  const [pointerReveal, setPointerReveal] = useState(readPointerReveal)
   const [raysLive, setRaysLive] = useState(true)
   const [videoOn, setVideoOn] = useState(false)
 
   useEffect(() => {
-    const media = window.matchMedia('(max-width: 720px), (pointer: coarse)')
-    const syncCompact = () => setCompact(media.matches)
+    const compactMedia = window.matchMedia('(max-width: 720px), (pointer: coarse)')
+    const revealMedia = window.matchMedia('(hover: hover) and (pointer: fine)')
+    const syncCompact = () => setCompact(compactMedia.matches)
+    const syncReveal = () => setPointerReveal(revealMedia.matches)
     syncCompact()
-    media.addEventListener('change', syncCompact)
-    return () => media.removeEventListener('change', syncCompact)
+    syncReveal()
+    compactMedia.addEventListener('change', syncCompact)
+    revealMedia.addEventListener('change', syncReveal)
+    return () => {
+      compactMedia.removeEventListener('change', syncCompact)
+      revealMedia.removeEventListener('change', syncReveal)
+    }
   }, [])
 
   useEffect(() => {
@@ -96,8 +108,10 @@ export default function App() {
     window.addEventListener('resize', syncViewport)
     window.visualViewport?.addEventListener('resize', syncViewport)
     window.visualViewport?.addEventListener('scroll', syncViewport)
-    window.addEventListener('pointermove', onPointerMove, { passive: true })
-    document.documentElement.addEventListener('pointerleave', onPointerLeave)
+    if (pointerReveal) {
+      window.addEventListener('pointermove', onPointerMove, { passive: true })
+      document.documentElement.addEventListener('pointerleave', onPointerLeave)
+    }
 
     return () => {
       window.removeEventListener('scroll', onScroll)
@@ -107,14 +121,17 @@ export default function App() {
       window.visualViewport?.removeEventListener('scroll', syncViewport)
       window.removeEventListener('pointermove', onPointerMove)
       document.documentElement.removeEventListener('pointerleave', onPointerLeave)
+      page.classList.remove('has-pointer')
       if (frame) cancelAnimationFrame(frame)
       if (pointerFrame) cancelAnimationFrame(pointerFrame)
     }
-  }, [])
+  }, [pointerReveal])
 
   return (
     <div className="page" ref={pageRef}>
       <div className="god-rays-wrap">
+        {pointerReveal ? (
+        <>
         <svg className="reveal-mask" aria-hidden="true">
           <defs>
             <filter id="reveal-edge-blur" x="-80%" y="-80%" width="260%" height="260%">
@@ -155,6 +172,8 @@ export default function App() {
           preload="auto"
           aria-hidden="true"
         />
+        </>
+        ) : null}
         <GodRays
           className="god-rays"
           fit="cover"
